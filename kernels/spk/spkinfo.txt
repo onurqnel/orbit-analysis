@@ -1,0 +1,74 @@
+LRO SP-kernels 
+==============
+
+   This directory contains the SPICE SP-kernel files for the LRO
+   mission. All files are in IEEE big endian binary format.
+
+   The following SPK files are provided in this directory (only the
+   leading portion of the file name is shown; the extension of all SPK
+   file names is ``.bsp''):
+
+      lrorg_YYYYDOY_yyyydoy_v??    merged reconstructed spacecraft
+                                   ephemeris SPK files, created by
+                                   merging together ``as is'' sets
+                                   daily LRO definitive spacecraft
+                                   ephemeris SPK files
+                                   (fdf29_???????_???????_???.bsp)
+                                   produced by the LRO project during
+                                   operations. YYYYDOY and yyyydoy in
+                                   the file name identify the period
+                                   covered by the file; NN identifies
+                                   the file version.
+
+      lrorp_YYYYDOY_yyyydoy_v??    merged reconstructed reprocessed
+                                   spacecraft ephemeris SPK files,
+                                   created by merging together ``as
+                                   is'' sets LRO reprocessed spacecraft
+                                   ephemeris SPK files
+                                   (fdf36_???????_???????_???.bsp)
+                                   produced by the LRO project during
+                                   operations. YYYYDOY and yyyydoy in
+                                   the file name identify the period
+                                   covered by the file; NN identifies
+                                   the file version.
+
+      de421                        DE421 planetary ephemeris SPK file
+                                   containing ephemeris data for the
+                                   Solar System planet barycenters,
+                                   Sun, Mercury, Venus, Earth, Moon,
+                                   and Lunar.
+
+   If more than one SPK covering the same period of time is present in
+   either of the two LRO spacecraft SPK sets, the SPK with the latest
+   version supersedes all SPKs with earlier versions.
+
+   If available for the interval of interest, the merged reconstructed
+   reprocessed spacecraft ephemeris SPK files supersede the merged
+   reconstructed spacecraft ephemeris SPK files.
+
+
+Kernel File Details
+===================
+
+   The most detailed description of the data in each SPK file is
+   provided in metadata included inside the comment area of the file.
+   This information can be viewed using utility programs COMMNT and
+   SPACIT included into the NAIF Toolkit.
+
+
+Contact Information
+===================
+
+   Regarding Lunar Reconnaissance Orbiter project specific information
+   provided in this data set contact:
+
+      Rick Saylor
+      (301)-614-1354
+      Richard.S.Saylor@nasa.gov
+
+   address:
+
+      NASA Goddard Space Flight Center (GSFC)
+      Mail Stop 451.0
+      Building 12 Room N233
+      Greenbelt MD 20771
