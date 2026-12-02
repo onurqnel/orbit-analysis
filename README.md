@@ -8,7 +8,6 @@ Estimates the Moon's mass from real NASA **Lunar Reconnaissance Orbiter (LRO)** 
 
 ![Per-sample mass estimate over 24 h](docs/estimates.png)
 
-*The single-sample estimate swings ±1.2 % once per ~2 h orbit because LRO's orbit is slightly elliptical. Averaging over whole orbits cancels this.*
 
 ## The problem
 
