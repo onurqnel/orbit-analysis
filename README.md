@@ -45,7 +45,6 @@ Mean of 1000 samples over 24 h: 7.3434e+22 kg  (+0.02% vs reference)
 Reference mass: 7.3420e+22 kg
 ```
 
-Options: `--hours` (averaging window) and `--samples`. Works from any working directory.
 
 ## Repository layout
 
@@ -56,21 +55,6 @@ Options: `--hours` (averaging window) and `--samples`. Works from any working di
 | `kernels/` | SPICE data: `meta_kernel.tm`, `lsk/` (leap seconds), `spk/` (LRO trajectory, 2024-06-16 to 2024-09-15) |
 | `docs/` | Figure and the original [course report](docs/assignment-report.pdf) |
 | `.github/workflows/` | CI running the tests on every push |
-
-## Key technical decisions
-
-- **Average over whole orbits instead of fitting one snapshot.** The first version used one instant and was 1.16 % off. I tried a least-squares fit of the vis-viva equation (`v² = μ(2/r − 1/a)`) and it was no better (0.10 to 0.20 % over 5 to 30 days against 0.02 to 0.04 % for the plain average), so I kept the simpler method.
-- **Inertial J2000 frame.** Avoids needing Moon-fixed frame kernels and keeps the data footprint to two small files.
-- **Meta-kernel with relative paths, resolved from the repo root in code**, so the script no longer fails when run from another directory.
-- **Known limit:** the 0.02 % figure is partly lucky cancellation. The model ignores the Moon's non-uniform gravity field, which the data would need a gravity-harmonics model to correct.
-
-## Skills demonstrated
-
-Scientific Python (NumPy, SpiceyPy), orbital mechanics and coordinate frames, validating numerical results against a reference, reproducible analysis, testing (pytest), CI (GitHub Actions), clear technical writing.
-
-## My role
-
-Sole author: research, implementation, analysis and write-up (originally a university assignment, since extended with orbit averaging, tests, CI and the restructure).
 
 ## References
 
