@@ -21,3 +21,9 @@ pip-delete-this-directory.txt
 # Editor directories and files
 .vscode/
 .idea/
+
+# Tests / tooling
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store

@@ -1,119 +1,84 @@
-### Estimating Weight of Moon
+# Weighing the Moon from a Spacecraft's Orbit
 
-There are several methods for estimating the mass of a planet, but the most precise calculations rely upon several approaches
+![tests](https://github.com/onurqnel/orbit-analysis/actions/workflows/ci.yml/badge.svg)
 
-##### 1. Using Natural Satellites  
-If a planet has natural satellites, its mass can be determined using Newton's law of universal gravitation. By applying a generalized form of Kepler’s third law, which accounts for both the planet's and the moon’s mass, we can derive an accurate estimate.
+Estimates the Moon's mass from real NASA **Lunar Reconnaissance Orbiter (LRO)** trajectory data, using only Newtonian gravity and the spacecraft's measured position and velocity.
 
-##### 2. Data from Spacecrafts
-Observations of spacecraft around a planet provide a highly accurate method for mass estimation. By analyzing the spacecraft's motion and the gravitational influence exerted by the planet, we can determine its mass with great precision.
+**Result:** a 24-hour average gives **7.343 × 10²² kg, within 0.02 % of the accepted 7.342 × 10²² kg**. A naive single-snapshot estimate is off by 1.16 %.
 
-### Determining Moon’s Mas
-I will determine the Moon’s mass based on spacecraft orbiting it. This method is highly precise and relatively simple. To calculate the Moon’s mass, we need the following data:
+![Per-sample mass estimate over 24 h](docs/estimates.png)
 
-- **Orbital Radius (r):** The distance from the center of the Moon to the orbiting object.  
+*The single-sample estimate swings ±1.2 % once per ~2 h orbit because LRO's orbit is slightly elliptical. Averaging over whole orbits cancels this.*
 
-- **Orbital Speed (v):** The speed at which an object orbits the Moon.  
+## The problem
 
-- **Gravitational Constant (G):**  
-
-$$ 
-G = (6.6743 \pm 0.00015) \times 10^{-11} \, \text{m}^3 \text{kg}^{-1} \text{s}^{-2} 
-$$
-
-Using these values, the Moon’s mass can be calculated with the formula: 
-
-$$ 
-\text{Moon’s Mass} = \frac{r \times v^2}{G} 
-$$
-
-### Lunar Reconnaissance Orbiter
-The Lunar Reconnaissance Orbiter launched on June 18, 2009 to study the Moon and prepare for future human exploration. After reaching the Moon, it began collecting high-resolution data. LRO has mapped the Moon’s surface, studied radiation exposure, identified potential landing sites, and investigated lunar resources like water ice. LRO continues to provide valuable data and it will operate until it runs out of fuel and eventually crashes onto the Moon’s surface. 
-
-LRO SPICE data set contains navigation and related observation geometry and other ancillary data in the form of SPICE System kernel files for the LRO spacecraft. The LRO mission offers detailed measurements of the Moon's gravitational field, topography, and other essential parameters.By utilizing this data, we can obtain the necessary orbital parameters to accurately calculate the Moon's mass. 
-
-### SpicePy
-SPICE is a software toolkit developed at NASA for investigating planetary and spacecraft positions, as well as ancillary engineering information. It is written in FORTRAN 77 and C. SpiceyPy is a community-developed Python wrapper for SPICE, providing an interface between low-level C functions and higher-level Python, IDL, and MATLAB SPICE wrappers. It is widely used in space missions to manage data related to spacecraft positions, orientations, orbits, and time conversions. NASA extensively utilizes it for precise planetary navigation and trajectory analysis.
-
-
-### Project Structure
+A planet's mass can't be weighed directly, but a spacecraft orbiting it reveals it. For a near-circular orbit, gravity provides the centripetal force:
 
 ```
-OrbitAnalysis-LRO
-|
-├── kernels
-│   ├── meta_kernel.tm    # lists all the kernels to load
-|   |
-│   ├── lsk               # Directory for Leapseconds kernels.
-│   │   ├── lskinfo.txt
-│   │   └── naif0012.tls  # Leap second file needed for time conversions.
-|   |
-│   └── spk               # Directory for SPICE ephemeris kernels.
-│       ├── spkinfo.txt
-│       └── lrorg_2024167_2024259_v01.bsp 
-|     
-├── main.py     # Runs the orbit analysis.
-└── README.md   # Project documentation.
+G·M·m / r² = m·v² / r    →    M = r·v² / G
 ```
 
-In the SPICE system, **kernels** are specialized files containing data on time conversions, spacecraft trajectories, and celestial positions. The kernels directory providing all the essential data for accurate orbital analysis. 
+So the mass follows from the orbital radius `r`, orbital speed `v`, and the gravitational constant `G = 6.6743×10⁻¹¹ m³ kg⁻¹ s⁻²`.
 
-- **meta_kernel.tm**  
-    This master file lists every other kernel we need. Loading it ensures that all relevant data is available for the analysis.
-    
-- **lsk Folder (Leapseconds Kernels)**  
-    Within this folder, the file **naif0012.tls** is critical. It contains the leap second data required to convert human-friendly UTC times into the uniform ephemeris time that SPICE uses, ensuring our time measurements are accurate.
-    
-- **spk Folder (Spacecraft Ephemeris Kernels)**  
-    Here, the file **lrorg_2024167_2024259_v01.bsp** holds the trajectory data for the Lunar Reconnaissance Orbiter. This SPK file provides the positions and velocities needed to determine the spacecraft’s state vector, which is fundamental for calculating orbital parameters.
+## How it works
 
-### Output
+1. Load NASA NAIF SPICE kernels: an LRO ephemeris (SPK) and leap-second table (LSK), through a meta-kernel.
+2. Query LRO's state vector relative to the Moon in the inertial J2000 frame. An inertial frame needs no Moon-orientation kernels.
+3. Compute `M = r·v²/G` at 1000 epochs spanning 24 h (about 12 orbits), then average.
+4. Compare against the reference mass.
 
-```
-(venv) archlinux% python main.py 
-Ephemeris time for 2024-06-20T00:00:00 is: 772113669.1844125
-Orbital radius (r): 1850335.11 m
-Orbital speed (v): 1617.86 m/s
-Calculated Moon's mass: 7.256e+22 kg
+## Run it
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python moon_mass.py                              # prints the estimates
+python moon_mass.py --plot docs/estimates.png    # also regenerates the figure
+pip install pytest && pytest                     # 3 tests
 ```
 
-### Overall Error
-The estimated mass of the Moon is very close to the widely accepted value of **7.34 × 10²² kg**. Our calculation gives a result that is about **1.24% difference**. This small difference is due to assumptions in our calculation. We used a simplified formula and assumed the Moon follows a perfectly circular orbit based on a single moment in time. In reality, the Moon's orbit is slightly elliptical and influenced by other factors, leading to minor variations in the computed mass.
+Output:
 
-### Results
-Hypothetically, if we placed the Moon on Earth, we could calculate its weight using Earth's gravity. 
+```
+Single sample at 2024-06-20T00:00:00: 7.2565e+22 kg  (-1.16% vs reference)
+Mean of 1000 samples over 24 h: 7.3434e+22 kg  (+0.02% vs reference)
+Reference mass: 7.3420e+22 kg
+```
 
-$$
-\text{Moon Weight} = \text{Moon Mass} \times \text{Earth Gravity}
-$$
+Options: `--hours` (averaging window) and `--samples`. Works from any working directory.
 
-$$
-\approx (7.35 \times 10^{22} \text{ kg}) \times (9.81 \text{ m/s}^2)
-$$
+## Repository layout
 
-$$
-\approx 7.21 \times 10^{23} \text{ N}
-$$
+| Path | Purpose |
+|---|---|
+| `moon_mass.py` | The analysis and CLI |
+| `tests/` | pytest checks: accuracy bounds and working-directory independence |
+| `kernels/` | SPICE data: `meta_kernel.tm`, `lsk/` (leap seconds), `spk/` (LRO trajectory, 2024-06-16 to 2024-09-15) |
+| `docs/` | Figure and the original [course report](docs/assignment-report.pdf) |
+| `.github/workflows/` | CI running the tests on every push |
 
-if we calculate its weight using the Moon’s own gravity:
+## Key technical decisions
 
-$$
-g_{\text{Moon}} = 1.625 \text{ m/s}^2
-$$
+- **Average over whole orbits instead of fitting one snapshot.** The first version used one instant and was 1.16 % off. I tried a least-squares fit of the vis-viva equation (`v² = μ(2/r − 1/a)`) and it was no better (0.10 to 0.20 % over 5 to 30 days against 0.02 to 0.04 % for the plain average), so I kept the simpler method.
+- **Inertial J2000 frame.** Avoids needing Moon-fixed frame kernels and keeps the data footprint to two small files.
+- **Meta-kernel with relative paths, resolved from the repo root in code**, so the script no longer fails when run from another directory.
+- **Known limit:** the 0.02 % figure is partly lucky cancellation. The model ignores the Moon's non-uniform gravity field, which the data would need a gravity-harmonics model to correct.
 
-$$
-\text{Weight on Moon} = (7.35 \times 10^{22} \text{ kg}) \times (1.625 \text{ m/s}^2)
-$$
+## Skills demonstrated
 
-$$
-\approx 1.19 \times 10^{23} \text{ N}
-$$
+Scientific Python (NumPy, SpiceyPy), orbital mechanics and coordinate frames, validating numerical results against a reference, reproducible analysis, testing (pytest), CI (GitHub Actions), clear technical writing.
 
-### Conclusion
-Using spacecraft data and gravity laws can accurately estimate a planet's mass. By applying SPICE and SpicePy tools to obtain orbital parameters, calculating the Moon’s mass to be very close to the accepted value. Despite small simplifications, this approach provides effective for understanding planetary masses and highlights the importance of precise data and analysis in space research.
+## My role
 
-### References
-1. NASA. _Lunar Reconnaissance Orbiter (LRO)_. from [https://science.nasa.gov/mission/lro/](https://science.nasa.gov/mission/lro/
-2. NASA Navigation and Ancillary Information Facility (NAIF). _LRO SPICE Kernels – PDS Data Set_, from [https://naif.jpl.nasa.gov/pub/naif/pds/data/lro-l-spice-6-v1.0/lrosp_1000/aareadme.htm](https://naif.jpl.nasa.gov/pub/naif/pds/data/lro-l-spice-6-v1.0/lrosp_1000/aareadme.htm)
-3. Annex, A., Ringuette, J., Acton, C., Barrett, J., Deen, R., Hughes, J. A., … & Sides, S. (2020). SpiceyPy: A Pythonic wrapper for the SPICE toolkit. _Journal of Open Source Software, 5_(50), 2050. [https://doi.org/10.21105/joss.02050](https://doi.org/10.21105/joss.02050)
-4. Wikipedia contributors. _Planetary mass_. Wikipedia, The Free Encyclopedia. Retrieved February 15, 2025, from [https://en.wikipedia.org/wiki/Planetary_mass](https://en.wikipedia.org/wiki/Planetary_mass)
+Sole author: research, implementation, analysis and write-up (originally a university assignment, since extended with orbit averaging, tests, CI and the restructure).
+
+## References
+
+1. NASA. [Lunar Reconnaissance Orbiter](https://science.nasa.gov/mission/lro/)
+2. NASA NAIF. [LRO SPICE kernels (PDS data set)](https://naif.jpl.nasa.gov/pub/naif/pds/data/lro-l-spice-6-v1.0/lrosp_1000/aareadme.htm)
+3. Annex, A. et al. (2020). SpiceyPy: a Pythonic wrapper for the SPICE toolkit. *JOSS 5*(50), 2050. https://doi.org/10.21105/joss.02050
+4. [Planetary mass](https://en.wikipedia.org/wiki/Planetary_mass), Wikipedia.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
